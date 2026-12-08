@@ -26,7 +26,10 @@ def is_test_file(path):
 def check(original, fixed):
     reasons = []
 
-    changed_source = [f for f in fixed if not is_test_file(f) and original.get(f) != fixed[f]]
+    changed_source = [
+        f for f in sorted(original.keys() | fixed.keys())
+        if not is_test_file(f) and original.get(f) != fixed.get(f)
+    ]
     if len(changed_source) > MAX_CHANGED_SOURCE_FILES:
         reasons.append(
             f"Fix changes {len(changed_source)} source files (limit {MAX_CHANGED_SOURCE_FILES}): {changed_source}"

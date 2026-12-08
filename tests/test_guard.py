@@ -49,3 +49,16 @@ def test_too_many_changed_files_is_stopped():
     verdict, reasons, _ = check(original, fixed)
     assert verdict == "STOP"
     assert any("source files" in r for r in reasons)
+
+
+def test_deleted_source_file_counts_toward_the_limit():
+    original = {"a.py": "a = 0\n", "b.py": "b = 0\n", "c.py": "c = 0\n"}
+    fixed = {
+        "a.py": "a = 1\n",
+        "b.py": "b = 1\n",
+        "test_a.py": "def test_a():\n    assert True\n",
+    }
+    verdict, reasons, changed = check(original, fixed)
+    assert verdict == "STOP"
+    assert reasons[0].startswith("Fix changes 3 source files")
+    assert changed == ["a.py", "b.py", "c.py"]
