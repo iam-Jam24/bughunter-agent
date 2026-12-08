@@ -1,11 +1,11 @@
 """Check a proposed bug fix against the stop rules before a PR is opened.
 
-Usage: python guard.py <original_dir> <fixed_dir>
+Usage: python guard/guard.py <original_dir> <fixed_dir>
 Prints JSON: {"verdict": "OK" | "STOP", "reasons": [...], "changed_files": [...]}
 """
+import argparse
 import json
 import re
-import sys
 from pathlib import Path
 
 MAX_CHANGED_SOURCE_FILES = 2
@@ -59,5 +59,10 @@ def check(original, fixed):
 
 
 if __name__ == "__main__":
-    verdict, reasons, changed = check(read_py_files(sys.argv[1]), read_py_files(sys.argv[2]))
+    parser = argparse.ArgumentParser(description="Check a proposed fix against the guard rules.")
+    parser.add_argument("original_dir", help="Directory before the fix")
+    parser.add_argument("fixed_dir", help="Directory after the fix")
+    args = parser.parse_args()
+
+    verdict, reasons, changed = check(read_py_files(args.original_dir), read_py_files(args.fixed_dir))
     print(json.dumps({"verdict": verdict, "reasons": reasons, "changed_files": changed}, indent=2))
