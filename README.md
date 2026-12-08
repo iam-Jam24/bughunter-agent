@@ -61,10 +61,16 @@ docs/                       architecture, setup, demo script, build story
 
 ## Getting started
 
-Follow [docs/setup.md](docs/setup.md). Run the guard tests with:
+Follow [docs/setup.md](docs/setup.md) to set up the agent. To run the guard tests locally, create a virtual environment:
 
+```sh
+python -m venv .venv
 ```
-pip install -r requirements-dev.txt
+
+Activate it with `source .venv/bin/activate` on macOS or Linux, or `.\.venv\Scripts\Activate.ps1` in PowerShell. Then install the test dependencies and run pytest:
+
+```sh
+python -m pip install -r requirements-dev.txt
 python -m pytest -v
 ```
 
