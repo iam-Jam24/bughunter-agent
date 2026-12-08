@@ -7,12 +7,18 @@ import argparse
 import json
 import re
 from pathlib import Path
+from tokenize import open as open_python_source
 
 MAX_CHANGED_SOURCE_FILES = 2
 
 
 def read_py_files(root):
-    return {p.relative_to(root).as_posix(): p.read_text() for p in Path(root).rglob("*.py")}
+    root = Path(root)
+    files = {}
+    for path in root.rglob("*.py"):
+        with open_python_source(path) as source:
+            files[path.relative_to(root).as_posix()] = source.read()
+    return files
 
 
 def test_names(source):

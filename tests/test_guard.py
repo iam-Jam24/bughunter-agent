@@ -1,4 +1,4 @@
-from guard.guard import check
+from guard.guard import check, read_py_files
 
 ORIGINAL = {
     "cart.py": "def cart_total(items, discount_percent=0):\n    return 0\n",
@@ -62,3 +62,10 @@ def test_deleted_source_file_counts_toward_the_limit():
     assert verdict == "STOP"
     assert reasons[0].startswith("Fix changes 3 source files")
     assert changed == ["a.py", "b.py", "c.py"]
+
+
+def test_read_py_files_respects_the_declared_encoding(tmp_path):
+    source = "# coding: latin-1\nname = 'café'\n"
+    (tmp_path / "example.py").write_bytes(source.encode("latin-1"))
+
+    assert read_py_files(tmp_path) == {"example.py": source}
