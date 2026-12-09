@@ -74,6 +74,15 @@ python -m pip install -r requirements-dev.txt
 python -m pytest -v
 ```
 
+To check a proposed fix locally, pass the directories containing the original and revised snapshots:
+
+```sh
+python guard/guard.py path/to/original path/to/fixed
+```
+
+Read the JSON `verdict` field to determine whether the guard returned `OK` or `STOP`.
+The `reasons` field explains a `STOP`, and `changed_files` lists changed Python source files excluding test files.
+
 ## Demo
 
 - Script: [docs/demo-script.md](docs/demo-script.md)
