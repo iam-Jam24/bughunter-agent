@@ -69,3 +69,12 @@ def test_read_py_files_respects_the_declared_encoding(tmp_path):
     (tmp_path / "example.py").write_bytes(source.encode("latin-1"))
 
     assert read_py_files(tmp_path) == {"example.py": source}
+
+
+def test_read_py_files_skips_directories_with_python_suffix(tmp_path):
+    folder = tmp_path / "example.py"
+    folder.mkdir()
+    source = "value = 1\n"
+    (folder / "module.py").write_text(source, encoding="utf-8")
+
+    assert read_py_files(tmp_path) == {"example.py/module.py": source}

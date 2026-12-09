@@ -16,6 +16,8 @@ def read_py_files(root):
     root = Path(root)
     files = {}
     for path in root.rglob("*.py"):
+        if path.is_dir():
+            continue
         with open_python_source(path) as source:
             files[path.relative_to(root).as_posix()] = source.read()
     return files
