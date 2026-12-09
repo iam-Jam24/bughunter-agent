@@ -1,3 +1,9 @@
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
 from guard.guard import check, read_py_files
 
 ORIGINAL = {
@@ -78,3 +84,23 @@ def test_read_py_files_skips_directories_with_python_suffix(tmp_path):
     (folder / "module.py").write_text(source, encoding="utf-8")
 
     assert read_py_files(tmp_path) == {"example.py/module.py": source}
+
+
+@pytest.mark.parametrize("invalid_argument", ["original_dir", "fixed_dir"])
+def test_guard_rejects_invalid_snapshot_directory(tmp_path, invalid_argument):
+    guard_script = Path(__file__).resolve().parents[1] / "guard" / "guard.py"
+    invalid_path = tmp_path / "invalid"
+    if invalid_argument == "fixed_dir":
+        invalid_path.touch()
+    original = invalid_path if invalid_argument == "original_dir" else tmp_path
+    fixed = invalid_path if invalid_argument == "fixed_dir" else tmp_path
+
+    result = subprocess.run(
+        [sys.executable, str(guard_script), str(original), str(fixed)],
+        capture_output=True,
+        text=True,
+    )
+
+    assert result.returncode == 2
+    assert result.stdout == ""
+    assert f"argument {invalid_argument}: not a directory" in result.stderr

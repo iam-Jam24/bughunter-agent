@@ -12,6 +12,13 @@ from tokenize import open as open_python_source
 MAX_CHANGED_SOURCE_FILES = 2
 
 
+def existing_directory(value):
+    path = Path(value)
+    if not path.is_dir():
+        raise argparse.ArgumentTypeError(f"not a directory: {value}")
+    return path
+
+
 def read_py_files(root):
     root = Path(root)
     files = {}
@@ -68,8 +75,8 @@ def check(original, fixed):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Check a proposed fix against the guard rules.")
-    parser.add_argument("original_dir", help="Directory before the fix")
-    parser.add_argument("fixed_dir", help="Directory after the fix")
+    parser.add_argument("original_dir", type=existing_directory, help="Directory before the fix")
+    parser.add_argument("fixed_dir", type=existing_directory, help="Directory after the fix")
     args = parser.parse_args()
 
     verdict, reasons, changed = check(read_py_files(args.original_dir), read_py_files(args.fixed_dir))
