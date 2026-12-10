@@ -82,6 +82,7 @@ python guard/guard.py path/to/original path/to/fixed
 
 Read the JSON `verdict` field to determine whether the guard returned `OK` or `STOP`.
 The `reasons` field explains a `STOP`, and `changed_files` lists changed Python source files excluding test files.
+If a snapshot path is invalid or a Python source file cannot be read, the guard prints an error to stderr and exits with status 2.
 
 ## Demo
 

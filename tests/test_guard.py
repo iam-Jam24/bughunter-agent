@@ -123,3 +123,24 @@ def test_guard_rejects_invalid_snapshot_directory(tmp_path, invalid_argument):
     assert result.returncode == 2
     assert result.stdout == ""
     assert f"argument {invalid_argument}: not a directory" in result.stderr
+
+
+def test_guard_reports_an_unreadable_source_file(tmp_path):
+    guard_script = Path(__file__).resolve().parents[1] / "guard" / "guard.py"
+    original = tmp_path / "original"
+    fixed = tmp_path / "fixed"
+    original.mkdir()
+    fixed.mkdir()
+    (fixed / "broken.py").write_bytes(b"# coding: unknown-encoding\n")
+
+    result = subprocess.run(
+        [sys.executable, str(guard_script), str(original), str(fixed)],
+        capture_output=True,
+        text=True,
+    )
+
+    assert result.returncode == 2
+    assert result.stdout == ""
+    assert "could not read Python source" in result.stderr
+    assert "unknown-encoding" in result.stderr
+    assert "Traceback" not in result.stderr

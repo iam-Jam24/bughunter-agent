@@ -80,5 +80,11 @@ if __name__ == "__main__":
     parser.add_argument("fixed_dir", type=existing_directory, help="Directory after the fix")
     args = parser.parse_args()
 
-    verdict, reasons, changed = check(read_py_files(args.original_dir), read_py_files(args.fixed_dir))
+    try:
+        original = read_py_files(args.original_dir)
+        fixed = read_py_files(args.fixed_dir)
+    except (OSError, SyntaxError, UnicodeError) as error:
+        parser.error(f"could not read Python source from the snapshots: {error}")
+
+    verdict, reasons, changed = check(original, fixed)
     print(json.dumps({"verdict": verdict, "reasons": reasons, "changed_files": changed}, indent=2))
