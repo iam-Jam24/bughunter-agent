@@ -35,7 +35,8 @@ def test_names(source):
 
 
 def is_test_file(path):
-    return Path(path).name.startswith("test_")
+    filename = Path(path).name
+    return filename.startswith("test_") or filename.endswith("_test.py")
 
 
 def check(original, fixed):

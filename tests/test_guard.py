@@ -18,12 +18,14 @@ def test_no_new_test_is_stopped():
     assert "No new test was added to prove the bug" in reasons
 
 
-def test_fix_with_new_test_is_ok():
+@pytest.mark.parametrize("test_file", ["test_cart.py", "cart_test.py"])
+def test_fix_with_new_test_is_ok(test_file):
+    original = {"cart.py": ORIGINAL["cart.py"], test_file: ORIGINAL["test_cart.py"]}
     fixed = {
         "cart.py": "def cart_total(items, discount_percent=0):\n    return 1\n",
-        "test_cart.py": ORIGINAL["test_cart.py"] + "\n\ndef test_discount():\n    assert True\n",
+        test_file: original[test_file] + "\n\ndef test_discount():\n    assert True\n",
     }
-    verdict, reasons, changed = check(ORIGINAL, fixed)
+    verdict, reasons, changed = check(original, fixed)
     assert verdict == "OK"
     assert reasons == []
     assert changed == ["cart.py"]
@@ -40,11 +42,13 @@ def test_removing_an_existing_test_is_stopped():
     assert any("Fewer assertions" in r for r in reasons)
 
 
-def test_deleting_a_test_file_is_stopped():
+@pytest.mark.parametrize("test_file", ["test_cart.py", "cart_test.py"])
+def test_deleting_a_test_file_is_stopped(test_file):
+    original = {"cart.py": ORIGINAL["cart.py"], test_file: ORIGINAL["test_cart.py"]}
     fixed = {"cart.py": ORIGINAL["cart.py"], "test_new.py": "def test_x():\n    assert True\n"}
-    verdict, reasons, _ = check(ORIGINAL, fixed)
+    verdict, reasons, _ = check(original, fixed)
     assert verdict == "STOP"
-    assert "Existing test file deleted: test_cart.py" in reasons
+    assert f"Existing test file deleted: {test_file}" in reasons
 
 
 def test_deleted_test_files_are_reported_in_path_order():
