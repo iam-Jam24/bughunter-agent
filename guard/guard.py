@@ -50,7 +50,7 @@ def check(original, fixed):
             f"Fix changes {len(changed_source)} source files (limit {MAX_CHANGED_SOURCE_FILES}): {changed_source}"
         )
 
-    for f, source in original.items():
+    for f, source in sorted(original.items()):
         if not is_test_file(f):
             continue
         if f not in fixed:

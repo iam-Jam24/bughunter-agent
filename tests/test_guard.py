@@ -47,6 +47,21 @@ def test_deleting_a_test_file_is_stopped():
     assert "Existing test file deleted: test_cart.py" in reasons
 
 
+def test_deleted_test_files_are_reported_in_path_order():
+    original = {
+        "test_z.py": "def test_z():\n    assert True\n",
+        "test_a.py": "def test_a():\n    assert True\n",
+    }
+    fixed = {"test_new.py": "def test_new():\n    assert True\n"}
+
+    _, reasons, _ = check(original, fixed)
+
+    assert reasons == [
+        "Existing test file deleted: test_a.py",
+        "Existing test file deleted: test_z.py",
+    ]
+
+
 def test_too_many_changed_files_is_stopped():
     original = {f"m{i}.py": "x = 0\n" for i in range(3)} | {"test_m.py": "def test_a():\n    assert True\n"}
     fixed = {f"m{i}.py": "x = 1\n" for i in range(3)} | {
