@@ -4,8 +4,8 @@ Usage: python guard/guard.py <original_dir> <fixed_dir>
 Prints JSON: {"verdict": "OK" | "STOP", "reasons": [...], "changed_files": [...]}
 """
 import argparse
+import ast
 import json
-import re
 from pathlib import Path
 from tokenize import open as open_python_source
 
@@ -30,8 +30,19 @@ def read_py_files(root):
     return files
 
 
-def test_names(source):
-    return set(re.findall(r"^def (test_\w+)", source, re.MULTILINE))
+def test_names(module):
+    function_nodes = (ast.FunctionDef, ast.AsyncFunctionDef)
+    names = {
+        node.name for node in module.body
+        if isinstance(node, function_nodes) and node.name.startswith("test_")
+    }
+    for node in module.body:
+        if isinstance(node, ast.ClassDef) and node.name.startswith("Test"):
+            names.update(
+                f"{node.name}.{method.name}" for method in node.body
+                if isinstance(method, function_nodes) and method.name.startswith("test_")
+            )
+    return names
 
 
 def is_test_file(path):
@@ -41,6 +52,14 @@ def is_test_file(path):
 
 def check(original, fixed):
     reasons = []
+    original_tests = {
+        path: ast.parse(source, filename=path)
+        for path, source in original.items() if is_test_file(path)
+    }
+    fixed_tests = {
+        path: ast.parse(source, filename=path)
+        for path, source in fixed.items() if is_test_file(path)
+    }
 
     changed_source = [
         f for f in sorted(original.keys() | fixed.keys())
@@ -51,22 +70,19 @@ def check(original, fixed):
             f"Fix changes {len(changed_source)} source files (limit {MAX_CHANGED_SOURCE_FILES}): {changed_source}"
         )
 
-    for f, source in sorted(original.items()):
-        if not is_test_file(f):
-            continue
-        if f not in fixed:
+    for f, module in sorted(original_tests.items()):
+        if f not in fixed_tests:
             reasons.append(f"Existing test file deleted: {f}")
             continue
-        removed = test_names(source) - test_names(fixed[f])
+        removed = test_names(module) - test_names(fixed_tests[f])
         if removed:
             reasons.append(f"Existing tests removed from {f}: {sorted(removed)}")
-        if fixed[f].count("assert") < source.count("assert"):
+        if fixed[f].count("assert") < original[f].count("assert"):
             reasons.append(f"Fewer assertions in {f} than before")
 
     new_tests = sum(
-        len(test_names(src) - test_names(original.get(f, "")))
-        for f, src in fixed.items()
-        if is_test_file(f)
+        len(test_names(module) - (test_names(original_tests[f]) if f in original_tests else set()))
+        for f, module in fixed_tests.items()
     )
     if new_tests == 0:
         reasons.append("No new test was added to prove the bug")
@@ -86,5 +102,8 @@ if __name__ == "__main__":
     except (OSError, SyntaxError, UnicodeError) as error:
         parser.error(f"could not read Python source from the snapshots: {error}")
 
-    verdict, reasons, changed = check(original, fixed)
+    try:
+        verdict, reasons, changed = check(original, fixed)
+    except SyntaxError as error:
+        parser.error(f"could not parse a test file from the snapshots: {error}")
     print(json.dumps({"verdict": verdict, "reasons": reasons, "changed_files": changed}, indent=2))

@@ -42,6 +42,35 @@ def test_removing_an_existing_test_is_stopped():
     assert any("Fewer assertions" in r for r in reasons)
 
 
+@pytest.mark.parametrize("test_source", [
+    "async def test_discount():\n    assert True\n",
+    "class TestCart:\n    def test_discount(self):\n        assert True\n",
+])
+def test_recognizes_async_tests_and_test_class_methods(test_source):
+    fixed = {**ORIGINAL, "test_discount.py": test_source}
+
+    assert check(ORIGINAL, fixed)[0] == "OK"
+
+
+def test_moving_a_test_to_another_class_reports_the_removal():
+    original = {"test_cart.py": "class TestCart:\n    def test_total(self):\n        assert True\n"}
+    fixed = {"test_cart.py": original["test_cart.py"].replace("TestCart", "TestDiscount")}
+
+    verdict, reasons, _ = check(original, fixed)
+
+    assert verdict == "STOP"
+    assert reasons == ["Existing tests removed from test_cart.py: ['TestCart.test_total']"]
+
+
+def test_function_definition_inside_a_docstring_does_not_count_as_a_test():
+    fixed = {**ORIGINAL, "test_discount.py": '"""\ndef test_discount():\n    pass\n"""\n'}
+
+    verdict, reasons, _ = check(ORIGINAL, fixed)
+
+    assert verdict == "STOP"
+    assert reasons == ["No new test was added to prove the bug"]
+
+
 @pytest.mark.parametrize("test_file", ["test_cart.py", "cart_test.py"])
 def test_deleting_a_test_file_is_stopped(test_file):
     original = {"cart.py": ORIGINAL["cart.py"], test_file: ORIGINAL["test_cart.py"]}
@@ -143,4 +172,25 @@ def test_guard_reports_an_unreadable_source_file(tmp_path):
     assert result.stdout == ""
     assert "could not read Python source" in result.stderr
     assert "unknown-encoding" in result.stderr
+    assert "Traceback" not in result.stderr
+
+
+def test_guard_reports_a_test_file_with_invalid_syntax(tmp_path):
+    guard_script = Path(__file__).resolve().parents[1] / "guard" / "guard.py"
+    original = tmp_path / "original"
+    fixed = tmp_path / "fixed"
+    original.mkdir()
+    fixed.mkdir()
+    (fixed / "test_broken.py").write_text("def test_broken(:\n", encoding="utf-8")
+
+    result = subprocess.run(
+        [sys.executable, str(guard_script), str(original), str(fixed)],
+        capture_output=True,
+        text=True,
+    )
+
+    assert result.returncode == 2
+    assert result.stdout == ""
+    assert "could not parse a test file" in result.stderr
+    assert "test_broken.py" in result.stderr
     assert "Traceback" not in result.stderr
