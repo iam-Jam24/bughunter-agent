@@ -45,6 +45,10 @@ def test_names(module):
     return names
 
 
+def assertion_count(module):
+    return sum(isinstance(node, ast.Assert) for node in ast.walk(module))
+
+
 def is_test_file(path):
     filename = Path(path).name
     return filename.startswith("test_") or filename.endswith("_test.py")
@@ -77,7 +81,7 @@ def check(original, fixed):
         removed = test_names(module) - test_names(fixed_tests[f])
         if removed:
             reasons.append(f"Existing tests removed from {f}: {sorted(removed)}")
-        if fixed[f].count("assert") < original[f].count("assert"):
+        if assertion_count(fixed_tests[f]) < assertion_count(module):
             reasons.append(f"Fewer assertions in {f} than before")
 
     new_tests = sum(

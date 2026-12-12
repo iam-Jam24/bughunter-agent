@@ -71,6 +71,30 @@ def test_function_definition_inside_a_docstring_does_not_count_as_a_test():
     assert reasons == ["No new test was added to prove the bug"]
 
 
+@pytest.mark.parametrize("replacement", ["# assert True\n    pass", 'message = "assert True"'])
+def test_comments_and_strings_do_not_replace_assertions(replacement):
+    fixed = {
+        **ORIGINAL,
+        "test_cart.py": f"def test_total():\n    {replacement}\n\ndef test_discount():\n    pass\n",
+    }
+
+    verdict, reasons, _ = check(ORIGINAL, fixed)
+
+    assert verdict == "STOP"
+    assert reasons == ["Fewer assertions in test_cart.py than before"]
+
+
+def test_removing_assertion_text_preserves_the_assertion_count():
+    original = {
+        "test_cart.py": "def test_total():\n    # assert is an assert statement\n    assert True\n",
+    }
+    fixed = {
+        "test_cart.py": ORIGINAL["test_cart.py"] + "\ndef test_discount():\n    assert True\n",
+    }
+
+    assert check(original, fixed)[0] == "OK"
+
+
 @pytest.mark.parametrize("test_file", ["test_cart.py", "cart_test.py"])
 def test_deleting_a_test_file_is_stopped(test_file):
     original = {"cart.py": ORIGINAL["cart.py"], test_file: ORIGINAL["test_cart.py"]}
