@@ -119,6 +119,20 @@ def test_deleted_test_files_are_reported_in_path_order():
     ]
 
 
+def test_two_changed_source_files_are_allowed():
+    fixed = {
+        "cart.py": "from totals import cart_total\n",
+        "totals.py": ORIGINAL["cart.py"],
+        "test_cart.py": ORIGINAL["test_cart.py"] + "\ndef test_empty_cart():\n    assert True\n",
+    }
+
+    verdict, reasons, changed = check(ORIGINAL, fixed)
+
+    assert verdict == "OK"
+    assert reasons == []
+    assert changed == ["cart.py", "totals.py"]
+
+
 def test_too_many_changed_files_is_stopped():
     original = {f"m{i}.py": "x = 0\n" for i in range(3)} | {"test_m.py": "def test_a():\n    assert True\n"}
     fixed = {f"m{i}.py": "x = 1\n" for i in range(3)} | {
