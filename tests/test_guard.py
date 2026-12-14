@@ -158,20 +158,24 @@ def test_read_py_files_skips_directories_with_python_suffix(tmp_path):
     assert read_py_files(tmp_path) == {"example.py/module.py": source}
 
 
+def run_guard(original, fixed):
+    guard_script = Path(__file__).resolve().parents[1] / "guard" / "guard.py"
+    return subprocess.run(
+        [sys.executable, str(guard_script), str(original), str(fixed)],
+        capture_output=True,
+        text=True,
+    )
+
+
 @pytest.mark.parametrize("invalid_argument", ["original_dir", "fixed_dir"])
 def test_guard_rejects_invalid_snapshot_directory(tmp_path, invalid_argument):
-    guard_script = Path(__file__).resolve().parents[1] / "guard" / "guard.py"
     invalid_path = tmp_path / "invalid"
     if invalid_argument == "fixed_dir":
         invalid_path.touch()
     original = invalid_path if invalid_argument == "original_dir" else tmp_path
     fixed = invalid_path if invalid_argument == "fixed_dir" else tmp_path
 
-    result = subprocess.run(
-        [sys.executable, str(guard_script), str(original), str(fixed)],
-        capture_output=True,
-        text=True,
-    )
+    result = run_guard(original, fixed)
 
     assert result.returncode == 2
     assert result.stdout == ""
@@ -179,18 +183,13 @@ def test_guard_rejects_invalid_snapshot_directory(tmp_path, invalid_argument):
 
 
 def test_guard_reports_an_unreadable_source_file(tmp_path):
-    guard_script = Path(__file__).resolve().parents[1] / "guard" / "guard.py"
     original = tmp_path / "original"
     fixed = tmp_path / "fixed"
     original.mkdir()
     fixed.mkdir()
     (fixed / "broken.py").write_bytes(b"# coding: unknown-encoding\n")
 
-    result = subprocess.run(
-        [sys.executable, str(guard_script), str(original), str(fixed)],
-        capture_output=True,
-        text=True,
-    )
+    result = run_guard(original, fixed)
 
     assert result.returncode == 2
     assert result.stdout == ""
@@ -200,18 +199,13 @@ def test_guard_reports_an_unreadable_source_file(tmp_path):
 
 
 def test_guard_reports_a_test_file_with_invalid_syntax(tmp_path):
-    guard_script = Path(__file__).resolve().parents[1] / "guard" / "guard.py"
     original = tmp_path / "original"
     fixed = tmp_path / "fixed"
     original.mkdir()
     fixed.mkdir()
     (fixed / "test_broken.py").write_text("def test_broken(:\n", encoding="utf-8")
 
-    result = subprocess.run(
-        [sys.executable, str(guard_script), str(original), str(fixed)],
-        capture_output=True,
-        text=True,
-    )
+    result = run_guard(original, fixed)
 
     assert result.returncode == 2
     assert result.stdout == ""
