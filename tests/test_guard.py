@@ -182,6 +182,14 @@ def test_guard_rejects_invalid_snapshot_directory(tmp_path, invalid_argument):
     assert f"argument {invalid_argument}: not a directory" in result.stderr
 
 
+def test_guard_rejects_an_empty_snapshot_path(tmp_path):
+    result = run_guard("", tmp_path)
+
+    assert result.returncode == 2
+    assert result.stdout == ""
+    assert "original_dir: snapshot path cannot be empty" in result.stderr
+
+
 def test_guard_reports_an_unreadable_source_file(tmp_path):
     original = tmp_path / "original"
     fixed = tmp_path / "fixed"

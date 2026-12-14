@@ -13,6 +13,8 @@ MAX_CHANGED_SOURCE_FILES = 2
 
 
 def existing_directory(value):
+    if not value:
+        raise argparse.ArgumentTypeError("snapshot path cannot be empty")
     path = Path(value)
     if not path.is_dir():
         raise argparse.ArgumentTypeError(f"not a directory: {value}")
