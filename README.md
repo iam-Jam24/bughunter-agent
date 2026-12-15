@@ -80,9 +80,9 @@ To check a proposed fix locally, pass the directories containing the original an
 python guard/guard.py path/to/original path/to/fixed
 ```
 
-Read the JSON `verdict` field to determine whether the guard returned `OK` or `STOP`.
+Exit status 0 means the guard finished its checks. Read the JSON `verdict` field before proceeding, since both `OK` and `STOP` return status 0.
 The `reasons` field explains a `STOP`, and `changed_files` lists changed Python source files excluding test files.
-If a snapshot path is invalid or a Python source file cannot be read, the guard prints an error to stderr and exits with status 2.
+If a snapshot path is invalid, a Python file is unreadable, or a test file has a syntax error, the guard prints an error to stderr and exits with status 2.
 
 ## Demo
 
