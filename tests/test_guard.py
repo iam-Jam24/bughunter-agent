@@ -1,3 +1,4 @@
+import json
 import subprocess
 import sys
 from pathlib import Path
@@ -179,6 +180,24 @@ def run_guard(original, fixed):
         capture_output=True,
         text=True,
     )
+
+
+def test_guard_prints_a_stop_verdict_as_json(tmp_path):
+    original = tmp_path / "original"
+    fixed = tmp_path / "fixed"
+    original.mkdir()
+    fixed.mkdir()
+    (fixed / "cart.py").write_text(ORIGINAL["cart.py"], encoding="utf-8")
+
+    result = run_guard(original, fixed)
+
+    assert result.returncode == 0
+    assert result.stderr == ""
+    assert json.loads(result.stdout) == {
+        "verdict": "STOP",
+        "reasons": ["No new test was added to prove the bug"],
+        "changed_files": ["cart.py"],
+    }
 
 
 @pytest.mark.parametrize("invalid_argument", ["original_dir", "fixed_dir"])
